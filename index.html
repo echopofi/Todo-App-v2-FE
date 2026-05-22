@@ -175,20 +175,7 @@
   </div>
 
   <script>
-    /* ================================================================
-       TODO APP — Vanilla JavaScript
-       ----------------------------------------------------------------
-       This app demonstrates:
-         • fetch()             — making HTTP requests
-         • async / await       — handling asynchronous code
-         • REST API            — CRUD operations
-         • Bearer Token Auth   — authenticating requests
-         • localStorage        — persisting auth state
-       ================================================================ */
-
-    // =============================================================
-    // CONFIGURATION
-    // =============================================================
+  
 
     /** Base URL for all API requests */
     const API_BASE_URL = "https://my-todo-api-9vac.onrender.com";
@@ -205,40 +192,25 @@
       health:      "/api/health"
     };
 
-    // =============================================================
-    // STATE
-    // =============================================================
 
-    /** Holds the current user's display info (null if guest) */
     let currentUser = null;
 
-    /**
-     * Registered users stored in localStorage so we can look up
-     * the user's name after login (the login endpoint only returns
-     * a token, not the user's profile).
-     */
+    
     const STORAGE_KEYS = {
       token:    "todo_app_token",
       users:    "todo_app_users",
     };
 
-    // =============================================================
-    // DOM REFERENCES
-    // =============================================================
-
-    // --- Body (for toggling guest/user CSS) ---
+   
     const body = document.body;
 
-    // --- Alert ---
     const alertBox = document.getElementById("alertBox");
 
-    // --- Guest elements ---
     const guestTodoList = document.getElementById("guestTodoList");
     const guestTitle    = document.getElementById("guestTitle");
     const guestBody     = document.getElementById("guestBody");
     const btnAddGuestTodo = document.getElementById("btnAddGuestTodo");
 
-    // --- User elements ---
     const userTodoList = document.getElementById("userTodoList");
     const userTitle    = document.getElementById("userTitle");
     const userBody     = document.getElementById("userBody");
@@ -246,12 +218,10 @@
     const userAvatar      = document.getElementById("userAvatar");
     const userDisplayName = document.getElementById("userDisplayName");
 
-    // --- Header buttons ---
     const btnShowRegister = document.getElementById("btnShowRegister");
     const btnShowLogin    = document.getElementById("btnShowLogin");
     const btnLogout       = document.getElementById("btnLogout");
 
-    // --- Register modal ---
     const registerModal    = document.getElementById("registerModal");
     const btnCloseRegister = document.getElementById("btnCloseRegister");
     const btnCancelRegister= document.getElementById("btnCancelRegister");
@@ -263,7 +233,6 @@
     const btnRegisterSubmit= document.getElementById("btnRegisterSubmit");
     const registerAlert    = document.getElementById("registerAlert");
 
-    // --- Login modal ---
     const loginModal    = document.getElementById("loginModal");
     const btnCloseLogin = document.getElementById("btnCloseLogin");
     const btnCancelLogin= document.getElementById("btnCancelLogin");
@@ -273,7 +242,6 @@
     const btnLoginSubmit= document.getElementById("btnLoginSubmit");
     const loginAlert    = document.getElementById("loginAlert");
 
-    // --- Update modal ---
     const updateModal    = document.getElementById("updateModal");
     const btnCloseUpdate = document.getElementById("btnCloseUpdate");
     const btnCancelUpdate= document.getElementById("btnCancelUpdate");
@@ -285,22 +253,12 @@
     const btnUpdateSubmit= document.getElementById("btnUpdateSubmit");
     const updateAlert    = document.getElementById("updateAlert");
 
-    // =============================================================
-    // AUTHENTICATION HELPERS
-    // =============================================================
-
-    /**
-     * Get the stored JWT token from localStorage.
-     * @returns {string|null} The token or null if not logged in.
-     */
+    
     function getToken() {
       return localStorage.getItem(STORAGE_KEYS.token);
     }
 
-    /**
-     * Build headers for authenticated (Bearer token) requests.
-     * @returns {Object} Headers with Content-Type and Authorization.
-     */
+  
     function getAuthHeaders() {
       const token = getToken();
       return {
@@ -309,58 +267,38 @@
       };
     }
 
-    /**
-     * Save the JWT token to localStorage.
-     * @param {string} token - The access token from login.
-     */
-    function setToken(token) {
-      localStorage.setItem(STORAGE_KEYS.token, token);
+    function setToken(jwtValue) {
+      localStorage.setItem(STORAGE_KEYS.token, jwtValue);
     }
 
-    /**
-     * Remove the JWT token from localStorage (logout).
-     */
     function clearToken() {
       localStorage.removeItem(STORAGE_KEYS.token);
     }
 
-    /**
-     * Store a registered user's info (first_name, last_name, email)
-     * so we can display their name after login.
-     */
+   
     function storeUserInfo(firstName, lastName, email) {
       let users = JSON.parse(localStorage.getItem(STORAGE_KEYS.users) || "[]");
-      // Remove any previous entry for this email
       users = users.filter(u => u.email !== email);
       users.push({ first_name: firstName, last_name: lastName, email });
       localStorage.setItem(STORAGE_KEYS.users, JSON.stringify(users));
     }
 
-    /**
-     * Look up a stored user's info by email.
-     * @param {string} email
-     * @returns {Object|null} { first_name, last_name, email } or null.
-     */
+   
     function getStoredUser(email) {
       const users = JSON.parse(localStorage.getItem(STORAGE_KEYS.users) || "[]");
       return users.find(u => u.email === email) || null;
     }
 
-    /**
-     * Check if there's a valid token and set the UI accordingly.
-     * Called once on page load.
-     */
+
     function initAuth() {
       const token = getToken();
       if (token) {
-        // We have a token — assume user is logged in
-        // Try to find stored user info (last registered user)
         const users = JSON.parse(localStorage.getItem(STORAGE_KEYS.users) || "[]");
         if (users.length > 0) {
           const lastUser = users[users.length - 1];
           currentUser = { first_name: lastUser.first_name, last_name: lastUser.last_name };
         } else {
-          currentUser = { first_name: "U", last_name: "" };
+          currentUser = { first_name: "?", last_name: "" };
         }
         showUserView();
         loadUserTodos();
@@ -370,39 +308,23 @@
       }
     }
 
-    // =============================================================
-    // UI HELPERS
-    // =============================================================
-
-    /**
-     * Switch the page to guest mode.
-     * Hides user elements, shows guest elements.
-     */
+    
     function showGuestView() {
       body.classList.remove("user");
       body.classList.add("guest");
       currentUser = null;
     }
 
-    /**
-     * Switch the page to logged-in user mode.
-     * Updates the avatar and display name.
-     */
     function showUserView() {
       body.classList.remove("guest");
       body.classList.add("user");
       if (currentUser) {
-        const first = currentUser.first_name || "U";
+        const first = currentUser.first_name || "?";
         userAvatar.textContent = first.charAt(0).toUpperCase();
         userDisplayName.textContent = `${currentUser.first_name} ${currentUser.last_name}`.trim();
       }
     }
 
-    /**
-     * Show an alert message (error or success) at the top of the page.
-     * @param {string} message - The message to display.
-     * @param {string} type    - "error" or "success".
-     */
     function showAlert(message, type = "error") {
       alertBox.textContent = message;
       alertBox.className = `alert alert-${type}`;
@@ -412,10 +334,7 @@
     }
 
     /**
-     * Show a message inside a modal's alert area.
-     * @param {HTMLElement} alertEl - The alert element inside the modal.
-     * @param {string} message      - The message to display.
-     * @param {string} type         - "error" or "success".
+      Show a message inside a modal's alert area
      */
     function showModalAlert(alertEl, message, type = "error") {
       alertEl.textContent = message;
@@ -423,20 +342,12 @@
       alertEl.style.display = "block";
     }
 
-    /**
-     * Hide a modal's alert area.
-     */
     function hideModalAlert(alertEl) {
       alertEl.style.display = "none";
     }
 
-    /**
-     * Open a modal overlay and reset submit buttons.
-     * @param {HTMLElement} modalEl - The modal overlay element.
-     */
     function openModal(modalEl) {
       modalEl.classList.remove("hidden");
-      // Reset any submit buttons that were in "loading" state
       modalEl.querySelectorAll(".btn").forEach(btn => {
         if (btn.dataset.originalText) {
           btn.disabled = false;
@@ -445,24 +356,16 @@
       });
     }
 
-    /**
-     * Close a modal overlay and reset its form.
-     * @param {HTMLElement} modalEl - The modal overlay element.
-     */
     function closeModal(modalEl) {
       modalEl.classList.add("hidden");
-      // Reset any form inside the modal
       const form = modalEl.querySelector("form");
       if (form) form.reset();
-      // Hide alerts inside the modal
       const alerts = modalEl.querySelectorAll(".alert");
       alerts.forEach(a => { a.style.display = "none"; });
     }
 
     /**
-     * Disable a button temporarily to prevent double-clicks.
-     * @param {HTMLButtonElement} btn
-     * @param {boolean} disabled
+      Disable a button temporarily to prevent double-clicks.
      */
     function setButtonLoading(btn, disabled) {
       btn.disabled = disabled;
@@ -478,14 +381,10 @@
       if (btn) btn.dataset.originalText = btn.textContent;
     });
 
-    // =============================================================
+    
     // API — GUEST TODOS (No Authentication Required)
-    // =============================================================
-
-    /**
-     * GET /api/guest/todos
-     * Fetch all guest todos. No token needed.
-     */
+   
+   
     async function loadGuestTodos() {
       console.log("FETCH: GET /api/guest/todos — No token needed");
       try {
@@ -507,12 +406,7 @@
       }
     }
 
-    /**
-     * POST /api/guest/todos
-     * Add a new guest todo. No token needed.
-     * @param {string} title
-     * @param {string} body
-     */
+  
     async function addGuestTodo(title, body) {
       console.log("FETCH: POST /api/guest/todos — No token needed");
       try {
@@ -539,15 +433,14 @@
       }
     }
 
-    // =============================================================
+    
     // API — AUTH (Register / Login)
-    // =============================================================
+   
 
     /**
      * POST /api/auth/register
      * Register a new user account.
      * The backend accepts: first_name, last_name, email, password
-     * There is NO username field.
      */
     async function registerUser(firstName, lastName, email, password) {
       console.log("FETCH: POST /api/auth/register — No token needed");
@@ -565,7 +458,7 @@
           throw new Error(result.detail || "Registration failed");
         }
 
-        // Store user info so we can display the name after login
+     
         storeUserInfo(firstName, lastName, email);
 
         // Registration was successful — now auto-login to get a token
@@ -633,10 +526,7 @@
       }
     }
 
-    /**
-     * Logout: clear token, reset state, show guest view.
-     * @param {boolean} suppressMessage - If true, don't show a success alert.
-     */
+   
     function logout(suppressMessage = false) {
       console.log("Logging out — clearing token");
       clearToken();
@@ -648,10 +538,8 @@
       }
     }
 
-    // =============================================================
+  
     // API — USER TODOS (Bearer Token Required)
-    // =============================================================
-
     /**
      * GET /api/todos
      * Fetch all todos for the authenticated user.
@@ -669,7 +557,6 @@
 
         if (!response.ok) {
           if (response.status === 401) {
-            // Token expired or invalid — log out
             throw new Error("Session expired. Please login again.");
           }
           throw new Error(result.detail || "Failed to load todos");
@@ -725,16 +612,7 @@
       }
     }
 
-    /**
 
-     * PUT /api/todos/{todo_id}
-     * Update an existing todo (title, body, status).
-     * Requires a valid Bearer token.
-     * @param {string} todoId
-     * @param {string} title
-     * @param {string} body
-     * @param {string} status  — "PENDING" or "COMPLETED"
-     */
     async function updateUserTodo(todoId, title, body, status) {
       console.log(`FETCH: PUT /api/todos/${todoId} — Requires Bearer token`);
       try {
@@ -766,13 +644,7 @@
       }
     }
 
-    /**
-
-     * DELETE /api/todos/{todo_id}
-     * Delete a todo by its ID.
-     * Requires a valid Bearer token.
-     * @param {string} todoId
-     */
+    
     async function deleteUserTodo(todoId) {
       console.log(`FETCH: DELETE /api/todos/${todoId} — Requires Bearer token`);
       if (!confirm("Delete this todo?")) return;
@@ -802,10 +674,7 @@
       }
     }
 
-    // =============================================================
     // RENDER FUNCTIONS
-    // =============================================================
-
     /**
      * Render the list of guest todos.
      * Guest todos have title and body, but NO status.
@@ -827,11 +696,7 @@
       `).join("");
     }
 
-    /**
-     * Render the list of authenticated user's todos.
-     * User todos have title, body, and status (PENDING / COMPLETED).
-     * @param {Array} todos - Array of user todo objects.
-     */
+
     function renderUserTodos(todos) {
       if (!todos || todos.length === 0) {
         userTodoList.innerHTML = `<li class="empty-state">No todos yet. Add one above!</li>`;
@@ -870,9 +735,7 @@
       });
     }
 
-    /**
-     * Simple HTML escaping to prevent XSS when rendering user content.
-     */
+   
     function escapeHtml(text) {
       if (!text) return "";
       const div = document.createElement("div");
@@ -880,14 +743,7 @@
       return div.innerHTML;
     }
 
-    // =============================================================
-    // MODAL HANDLERS
-    // =============================================================
-
-    /**
-     * Open the update modal pre-filled with a todo's data.
-     * @param {Object} todo - The todo to edit (id, title, body, status).
-     */
+  
     function openUpdateModal(todo) {
       updateTodoId.textContent = todo.id;
       updateTitle.value = todo.title;
@@ -897,10 +753,8 @@
       openModal(updateModal);
     }
 
-    // =============================================================
+   
     // EVENT LISTENERS
-    // =============================================================
-
     // ---- Show/Hide Register Modal ----
     btnShowRegister.addEventListener("click", () => {
       hideModalAlert(registerAlert);
@@ -909,7 +763,7 @@
     btnCloseRegister.addEventListener("click", () => closeModal(registerModal));
     btnCancelRegister.addEventListener("click", () => closeModal(registerModal));
 
-    // ---- Register Form Submit ----
+    
     registerForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       hideModalAlert(registerAlert);
@@ -929,7 +783,7 @@
       await registerUser(firstName, lastName, email, password);
     });
 
-    // ---- Show/Hide Login Modal ----
+    //  Show/Hide Login Modal 
     btnShowLogin.addEventListener("click", () => {
       hideModalAlert(loginAlert);
       openModal(loginModal);
@@ -937,7 +791,7 @@
     btnCloseLogin.addEventListener("click", () => closeModal(loginModal));
     btnCancelLogin.addEventListener("click", () => closeModal(loginModal));
 
-    // ---- Login Form Submit ----
+  
     loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       hideModalAlert(loginAlert);
@@ -949,10 +803,10 @@
       await loginUser(email, password);
     });
 
-    // ---- Logout ----
+   
     btnLogout.addEventListener("click", logout);
 
-    // ---- Add Guest Todo ----
+    
     btnAddGuestTodo.addEventListener("click", async () => {
       const title = guestTitle.value.trim();
       const body  = guestBody.value.trim();
@@ -965,7 +819,7 @@
       setButtonLoading(btnAddGuestTodo, false);
     });
 
-    // ---- Add User Todo ----
+    
     btnAddUserTodo.addEventListener("click", async () => {
       const title = userTitle.value.trim();
       const body  = userBody.value.trim();
@@ -978,7 +832,7 @@
       setButtonLoading(btnAddUserTodo, false);
     });
 
-    // ---- Update Modal ----
+  
     btnCloseUpdate.addEventListener("click", () => closeModal(updateModal));
     btnCancelUpdate.addEventListener("click", () => closeModal(updateModal));
 
@@ -996,25 +850,23 @@
       setButtonLoading(btnUpdateSubmit, false);
     });
 
-    // ---- Close modals by clicking overlay background ----
+    // Close modals by clicking overlay background 
     document.querySelectorAll(".modal-overlay").forEach(overlay => {
       overlay.addEventListener("click", (e) => {
         if (e.target === overlay) closeModal(overlay);
       });
     });
 
-    // ---- Allow pressing Escape to close modals ----
+    
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         document.querySelectorAll(".modal-overlay:not(.hidden)").forEach(closeModal);
       }
     });
 
-    // =============================================================
+    
     // INITIALIZE
-    // =============================================================
 
-    // Check auth state and load appropriate data on page load
     initAuth();
   </script>
 </body>
